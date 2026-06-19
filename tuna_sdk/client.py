@@ -109,16 +109,11 @@ class Tuna:
         except Exception:
             data = {}
 
-        message = data.get("error") or data.get("detail", {}).get("error", "Unknown error")
-        bank = data.get("bank", "")
-
-        # Build suggestion for bank-not-supported errors
-        suggestion = ""
-        if response.status_code == 404 and "did you mean" in message.lower():
-            # Extract suggestion from error message
-            idx = message.lower().find("did you mean")
-            if idx >= 0:
-                suggestion = message[idx:]
+        # Backend wraps errors in {"detail": {"error": ..., "message": ..., "bank": ..., "suggestion": ...}}
+        detail = data.get("detail", data) if isinstance(data.get("detail"), dict) else data
+        message = detail.get("message") or detail.get("error", "Unknown error")
+        bank = detail.get("bank", "")
+        suggestion = detail.get("suggestion", "")
 
         error_class = _ERROR_MAP.get(response.status_code, TunaError)
         if error_class is BankNotSupportedError:
@@ -171,7 +166,13 @@ class Tuna:
         Raises:
             TunaError: If the batch request fails entirely.
         """
-        payload = {"receipts": [item.to_dict() for item in items]}
+        processed = []
+        for item in items:
+            if isinstance(item, dict):
+                processed.append(item)
+            else:
+                processed.append(item.to_dict())
+        payload = {"items": processed}
         response = self._client.post(f"{self.base_url}/verify/batch", json=payload)
         if response.status_code != 200:
             self._handle_error(response)
@@ -289,7 +290,13 @@ class AsyncTuna:
         return VerifyResult.from_dict(response.json())
 
     async def verify_batch(self, items: list[BatchItem]) -> BatchResult:
-        payload = {"receipts": [item.to_dict() for item in items]}
+        processed = []
+        for item in items:
+            if isinstance(item, dict):
+                processed.append(item)
+            else:
+                processed.append(item.to_dict())
+        payload = {"items": processed}
         response = await self._client.post(f"{self.base_url}/verify/batch", json=payload)
         if response.status_code != 200:
             self._handle_error(response)
