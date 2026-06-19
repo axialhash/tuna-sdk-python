@@ -6,6 +6,8 @@ Python SDK for [Tuna](https://txna.me) — Ethiopian receipt verification.
 
 ```bash
 pip install tuna-sdk
+# or from GitHub
+pip install git+https://github.com/axialhash/tuna-sdk-python.git
 ```
 
 ## Quick Start
@@ -99,6 +101,29 @@ async with AsyncTuna() as tuna:
 - **`BankInfo`** — `id`, `name`, `type`, `status`, `requires`
 - **`HealthStatus`** — `status`, `banks`
 
+
+## Configuration
+
+```python
+# Custom API endpoint (e.g. self-hosted)
+tuna = Tuna(base_url="http://localhost:8765")
+
+# With API key (when auth is enabled)
+tuna = Tuna(api_key="tuna_sk_your_key_here")
+
+# Async usage
+import asyncio
+from tuna_sdk import AsyncTuna
+
+async def main():
+    async with AsyncTuna() as tuna:
+        result = await tuna.verify(bank="CBETETAA", ref="FT25211G11JQ")
+        print(result.verified)
+
+asyncio.run(main())
+```
+
 ## License
+
 
 MIT
